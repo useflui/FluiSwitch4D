@@ -185,6 +185,10 @@ end;
 
 ## 🖥️ Projeto Demo
 
+<p align="center">
+  <img src="assets/demo-preview.png" alt="Demonstração interativa do FluiSwitch4D" width="820">
+</p>
+
 O repositório inclui um projeto de demonstração interativo no padrão visual oficial **FLUI** (`FluiEdit4D` / `FluiPanel4D`) dentro da pasta [`demo/`](demo/):
 
 - **Barra lateral rolável (`Configurações | Props`):** Controles ao vivo (`TComboBox`, `TTrackBar`, `TColorBox`, `TEdit`, `TCheckBox`) para ajustar estilo, tamanho, largura/altura personalizadas, cores, título, descrição, posição do rótulo, `OnText`/`OffText`, duração da animação e bloqueio via `OnChanging`.
