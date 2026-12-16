@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/FLUI-logo.png" alt="FLUI Switch 4D Logo" width="280">
+</p>
+
 <h1 align="center">FluiSwitch4D</h1>
 
 <p align="center">
@@ -86,7 +90,7 @@
 | :--- | :--- | :--- | :--- |
 | `Caption` | `string` | `''` | Título principal do campo. Clicar no texto também alterna o switch. |
 | `Description` | `string` | `''` | Subtítulo descritivo secundário exibido logo abaixo do `Caption`. |
-| `DescriptionFont` | `TFont` | `Segoe UI, 8, Zinc-500` | Fonte personalizada da descrição secundária. |
+| `DescriptionFont` | `TFont` | `Google Sans, 8, Zinc-500` | Fonte personalizada da descrição secundária. |
 | `LabelPosition` | `TFluiSwitchLabelPosition` | `slpRight` | Posicionamento relativo entre rótulo e trilho (`slpRight`, `slpLeft`, `slpLeftFullWidth`, `slpTop`, `slpBottom`). |
 | `LabelSpacing` | `Integer` | `10` | Espaçamento em pixels entre o trilho e o bloco de texto. |
 
@@ -181,13 +185,11 @@ end;
 
 ## 🖥️ Projeto Demo
 
-O repositório inclui um projeto de demonstração interativo em estilo **Painel de Configurações** dentro da pasta [`demo/`](demo/):
+O repositório inclui um projeto de demonstração interativo no padrão visual oficial **FLUI** (`FluiEdit4D` / `FluiPanel4D`) dentro da pasta [`demo/`](demo/):
 
-- **SwitchField Rows (`slpLeftFullWidth`):** Linhas de configuração com título, descrição, cores personalizadas e bloqueio condicional via `OnChanging`.
-- **Showcase dos 4 Estilos:** `swIntent`, `swOutline`, `swWithIcons` e `swWithText`.
-- **Tamanhos & Cores:** `ssSmall`, `ssMedium`, `ssLarge` e `ssCustom` (64x32).
-- **Estados & Posições:** `Disabled (Off)`, `Disabled (On)`, `ReadOnly`, `slpLeft`, `slpTop` e `slpBottom`.
-- **Playground ao Vivo:** Altere estilo, tamanho, posição, cor ativa, `Animate`, `ShowThumbShadow`, `ReadOnly`, `Enabled` e teste o **Focus Ring** via teclado em tempo real.
+- **Barra lateral rolável (`Configurações | Props`):** Controles ao vivo (`TComboBox`, `TTrackBar`, `TColorBox`, `TEdit`, `TCheckBox`) para ajustar estilo, tamanho, largura/altura personalizadas, cores, título, descrição, posição do rótulo, `OnText`/`OffText`, duração da animação e bloqueio via `OnChanging`.
+- **Painel de Pré-visualização (`#F8F8F8`):** Card de pré-visualização ao vivo, painel de configurações com linhas `SwitchField` (`slpLeftFullWidth`) e galeria com todos os 4 estilos, tamanhos e estados (`Desabilitado` e `Somente Leitura`).
+- **Identidade Visual FLUI:** Logo oficial (`assets/FLUI-logo.png`) embutida como recurso `RCDATA` no executável e fonte **Google Sans** (`fonts-style/GoogleSans-VariableFont_GRAD,opsz,wght.ttf`) registrada em runtime via `AddFontResourceEx`.
 
 ### Compilação via Linha de Comando (Delphi 10.3 Rio)
 
