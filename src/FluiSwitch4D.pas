@@ -1,4 +1,4 @@
-unit FluiSwitch4D;
+﻿unit FluiSwitch4D;
 
 interface
 
@@ -303,12 +303,12 @@ begin
   Width := 200;
   Height := 32;
 
-  Font.Name := 'Segoe UI';
+  Font.Name := 'Google Sans';
   Font.Size := 9;
   Font.Color := FLUI_ZINC_900;
 
   FDescriptionFont := TFont.Create;
-  FDescriptionFont.Name := 'Segoe UI';
+  FDescriptionFont.Name := 'Google Sans';
   FDescriptionFont.Size := 8;
   FDescriptionFont.Color := FLUI_ZINC_500;
   FDescriptionFont.OnChange := DescriptionFontChanged;
@@ -909,7 +909,12 @@ begin
   if Result.GetLastStatus <> Ok then
   begin
     Result.Free;
-    Result := TGPFontFamily.GenericSansSerif.Clone;
+    Result := TGPFontFamily.Create('Segoe UI');
+    if Result.GetLastStatus <> Ok then
+    begin
+      Result.Free;
+      Result := TGPFontFamily.GenericSansSerif.Clone;
+    end;
   end;
 end;
 
