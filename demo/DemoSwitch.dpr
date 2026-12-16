@@ -1,4 +1,4 @@
-program DemoSwitch;
+﻿program DemoSwitch;
 
 uses
   Vcl.Forms,
@@ -9,7 +9,7 @@ uses
 begin
   Application.Initialize;
   Application.MainFormOnTaskbar := True;
-  Application.Title := 'FluiSwitch4D - IntentUI Switch Demo';
+  Application.Title := 'FluiSwitch4D - Demonstração Interativa';
   Application.CreateForm(TFormDemo, FormDemo);
   Application.Run;
 end.

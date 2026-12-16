@@ -1,4 +1,4 @@
-unit UFormDemo;
+﻿unit UFormDemo;
 
 interface
 
@@ -14,58 +14,90 @@ uses
   Vcl.Dialogs,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
+  Vcl.ComCtrls,
+  Vcl.Imaging.pngimage,
   FluiSwitch4D;
 
 type
   TFormDemo = class(TForm)
-    pnlHeader: TPanel;
-    lblTitle: TLabel;
-    lblSubtitle: TLabel;
-    lblEventLog: TLabel;
-    shpHeaderBorder: TShape;
-    pnlBody: TPanel;
+    imgFlui: TImage;
+    lbTitleSettings: TLabel;
+    pnlPreviewContainer: TPanel;
+    pnlHeroCard: TPanel;
+    lbPreviewTitle: TLabel;
+    lbPreviewHint: TLabel;
+    lbEventStatus: TLabel;
     pnlSettingsCard: TPanel;
-    lblSettingsHeader: TLabel;
-    lblSettingsSub: TLabel;
-    pnlPlaygroundCard: TPanel;
-    lblPlaygroundHeader: TLabel;
-    lblStyle: TLabel;
-    cboStyle: TComboBox;
-    lblSize: TLabel;
-    cboSize: TComboBox;
-    lblLabelPos: TLabel;
-    cboLabelPos: TComboBox;
-    lblAccent: TLabel;
-    cboAccent: TComboBox;
+    lbSettingsCardTitle: TLabel;
+    pnlGalleryCard: TPanel;
+    lbGalleryCardTitle: TLabel;
+    ScrollBox1: TScrollBox;
+    gbBasic: TGroupBox;
+    lbStyle: TLabel;
+    lbSize: TLabel;
+    lbTrackW: TLabel;
+    lbTrackH: TLabel;
+    cbbStyle: TComboBox;
+    cbbSize: TComboBox;
+    tbarTrackW: TTrackBar;
+    tbarTrackH: TTrackBar;
+    chkChecked: TCheckBox;
     chkAnimate: TCheckBox;
     chkShadow: TCheckBox;
     chkReadOnly: TCheckBox;
     chkEnabled: TCheckBox;
-    chkBlockProd: TCheckBox;
-    btnFocusDemo: TButton;
+    gbColors: TGroupBox;
+    lbTrackOn: TLabel;
+    lbTrackOff: TLabel;
+    lbThumbColor: TLabel;
+    lbFocusColor: TLabel;
+    cbTrackOn: TColorBox;
+    cbTrackOff: TColorBox;
+    cbThumbColor: TColorBox;
+    cbFocusColor: TColorBox;
+    gbLabel: TGroupBox;
+    lbCaption: TLabel;
+    lbDescription: TLabel;
+    lbLabelPos: TLabel;
+    lbLabelSpacing: TLabel;
+    edtCaption: TEdit;
+    edtDescription: TEdit;
+    cbbLabelPos: TComboBox;
+    tbarLabelSpacing: TTrackBar;
+    gbTextAnim: TGroupBox;
+    lbOnText: TLabel;
+    lbOffText: TLabel;
+    lbDuration: TLabel;
+    edtOnText: TEdit;
+    edtOffText: TEdit;
+    tbarDuration: TTrackBar;
+    chkBlockChanging: TCheckBox;
+    btnFocusPreview: TButton;
     btnToggleAll: TButton;
-    pnlStylesCard: TPanel;
-    lblStylesHeader: TLabel;
-    pnlSizesCard: TPanel;
-    lblSizesHeader: TLabel;
-    pnlStatesCard: TPanel;
-    lblStatesHeader: TLabel;
     procedure FormCreate(Sender: TObject);
-    procedure PlaygroundControlChange(Sender: TObject);
-    procedure btnFocusDemoClick(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
+    procedure LiveConfigChange(Sender: TObject);
+    procedure cbbSizeChange(Sender: TObject);
+    procedure TrackDimChange(Sender: TObject);
+    procedure ColorConfigChange(Sender: TObject);
+    procedure btnFocusPreviewClick(Sender: TObject);
     procedure btnToggleAllClick(Sender: TObject);
   private
+    FLoadedFontPath: string;
+    FUpdatingUI: Boolean;
     FPreviewSwitch: TFluiSwitch;
-    FSettingsSwitches: array[0..4] of TFluiSwitch;
-    procedure BuildSettingsRows;
-    procedure BuildStyleShowcase;
-    procedure BuildSizeShowcase;
-    procedure BuildStatesAndPositions;
-    procedure BuildPlaygroundSwitch;
+    FSettingsSwitches: array[0..2] of TFluiSwitch;
+    procedure RegisterGoogleSansFont;
+    procedure UnregisterGoogleSansFont;
+    procedure LoadFluiLogo;
+    procedure BuildHeroPreview;
+    procedure BuildSettingsShowcase;
+    procedure BuildGalleryShowcase;
     procedure AddDivider(AParent: TWinControl; ATop, AWidth: Integer);
-    procedure HandleSwitchChange(Sender: TObject);
-    procedure HandleProdSwitchChanging(Sender: TObject; NewChecked: Boolean;
+    procedure SyncControlsFromPreview;
+    procedure HandlePreviewChanging(Sender: TObject; NewChecked: Boolean;
       var AllowChange: Boolean);
+    procedure HandleSwitchChange(Sender: TObject);
   end;
 
 var
@@ -76,412 +108,476 @@ implementation
 {$R *.dfm}
 
 const
-  ACCENT_VIOLET = $00ED3A7C; // #7C3AED
-  ACCENT_AMBER  = $000677D9; // #D97706
-  ACCENT_ROSE   = $00481DE1; // #E11D48
-  ACCENT_INDIGO = $00E5464F; // #4F46E5
+  FLUI_FR_PRIVATE = $10;
+  ACCENT_VIOLET   = $00ED3A7C; // #7C3AED
+  ACCENT_AMBER    = $000677D9; // #D97706
+  ACCENT_ROSE     = $00481DE1; // #E11D48
+  ACCENT_INDIGO   = $00E5464F; // #4F46E5
+
+procedure TFormDemo.RegisterGoogleSansFont;
+var
+  LBaseDir: string;
+  LCandidates: array[0..3] of string;
+  I: Integer;
+begin
+  FLoadedFontPath := '';
+  LBaseDir := ExtractFilePath(ParamStr(0));
+  LCandidates[0] := LBaseDir + 'fonts-style\GoogleSans-VariableFont_GRAD,opsz,wght.ttf';
+  LCandidates[1] := LBaseDir + '..\fonts-style\GoogleSans-VariableFont_GRAD,opsz,wght.ttf';
+  LCandidates[2] := LBaseDir + '..\..\fonts-style\GoogleSans-VariableFont_GRAD,opsz,wght.ttf';
+  LCandidates[3] := LBaseDir + '..\..\..\fonts-style\GoogleSans-VariableFont_GRAD,opsz,wght.ttf';
+
+  for I := Low(LCandidates) to High(LCandidates) do
+  begin
+    if FileExists(LCandidates[I]) then
+    begin
+      if AddFontResourceEx(PChar(LCandidates[I]), FLUI_FR_PRIVATE, nil) > 0 then
+      begin
+        FLoadedFontPath := LCandidates[I];
+        Font.Name := 'Google Sans';
+        lbTitleSettings.Font.Name := 'Google Sans';
+      end;
+      Break;
+    end;
+  end;
+end;
+
+procedure TFormDemo.UnregisterGoogleSansFont;
+begin
+  if FLoadedFontPath <> '' then
+  begin
+    RemoveFontResourceEx(PChar(FLoadedFontPath), FLUI_FR_PRIVATE, nil);
+    FLoadedFontPath := '';
+  end;
+end;
+
+procedure TFormDemo.LoadFluiLogo;
+var
+  LStream: TResourceStream;
+  LPng: TPngImage;
+  LBaseDir: string;
+  LCandidates: array[0..3] of string;
+  I: Integer;
+begin
+  if FindResource(HInstance, 'FLUI_LOGO', RT_RCDATA) <> 0 then
+  begin
+    LStream := TResourceStream.Create(HInstance, 'FLUI_LOGO', RT_RCDATA);
+    try
+      LPng := TPngImage.Create;
+      try
+        LPng.LoadFromStream(LStream);
+        imgFlui.Picture.Assign(LPng);
+        Exit;
+      finally
+        LPng.Free;
+      end;
+    finally
+      LStream.Free;
+    end;
+  end;
+
+  LBaseDir := ExtractFilePath(ParamStr(0));
+  LCandidates[0] := LBaseDir + 'assets\FLUI-logo.png';
+  LCandidates[1] := LBaseDir + '..\assets\FLUI-logo.png';
+  LCandidates[2] := LBaseDir + '..\..\assets\FLUI-logo.png';
+  LCandidates[3] := LBaseDir + '..\..\..\assets\FLUI-logo.png';
+
+  for I := Low(LCandidates) to High(LCandidates) do
+  begin
+    if FileExists(LCandidates[I]) then
+    begin
+      imgFlui.Picture.LoadFromFile(LCandidates[I]);
+      Exit;
+    end;
+  end;
+end;
 
 procedure TFormDemo.FormCreate(Sender: TObject);
 begin
-  cboStyle.ItemIndex := 0;
-  cboSize.ItemIndex := 1;
-  cboLabelPos.ItemIndex := 0;
-  cboAccent.ItemIndex := 0;
+  RegisterGoogleSansFont;
+  LoadFluiLogo;
 
-  BuildSettingsRows;
-  BuildStyleShowcase;
-  BuildSizeShowcase;
-  BuildStatesAndPositions;
-  BuildPlaygroundSwitch;
+  FUpdatingUI := True;
+  try
+    BuildHeroPreview;
+    BuildSettingsShowcase;
+    BuildGalleryShowcase;
+    SyncControlsFromPreview;
+  finally
+    FUpdatingUI := False;
+  end;
+end;
+
+procedure TFormDemo.FormDestroy(Sender: TObject);
+begin
+  UnregisterGoogleSansFont;
 end;
 
 procedure TFormDemo.AddDivider(AParent: TWinControl; ATop, AWidth: Integer);
 var
-  Shp: TShape;
+  LShape: TShape;
 begin
-  Shp := TShape.Create(Self);
-  Shp.Parent := AParent;
-  Shp.Left := 20;
-  Shp.Top := ATop;
-  Shp.Width := AWidth;
-  Shp.Height := 1;
-  Shp.Brush.Color := FLUI_ZINC_100;
-  Shp.Pen.Color := FLUI_ZINC_100;
+  LShape := TShape.Create(Self);
+  LShape.Parent := AParent;
+  LShape.Left := 18;
+  LShape.Top := ATop;
+  LShape.Width := AWidth;
+  LShape.Height := 1;
+  LShape.Brush.Color := FLUI_ZINC_100;
+  LShape.Pen.Color := FLUI_ZINC_100;
 end;
 
-procedure TFormDemo.BuildSettingsRows;
-var
-  Sw: TFluiSwitch;
-begin
-  // Row 1: Push Notifications (swIntent, Blue-600)
-  Sw := TFluiSwitch.Create(Self);
-  Sw.Parent := pnlSettingsCard;
-  Sw.SetBounds(16, 62, 444, 52);
-  Sw.Color := clWhite;
-  Sw.Style := swIntent;
-  Sw.Size := ssMedium;
-  Sw.LabelPosition := slpLeftFullWidth;
-  Sw.Caption := 'Notificações Push';
-  Sw.Description := 'Receba alertas instantâneos de mensagens e atualizações em tempo real.';
-  Sw.Font.Style := [fsBold];
-  Sw.TrackColorOn := FLUI_BLUE_600;
-  Sw.FocusRingColor := FLUI_BLUE_600;
-  Sw.Checked := True;
-  Sw.OnChange := HandleSwitchChange;
-  FSettingsSwitches[0] := Sw;
-  AddDivider(pnlSettingsCard, 118, 436);
-
-  // Row 2: Weekly Email Summary (swIntent, Emerald)
-  Sw := TFluiSwitch.Create(Self);
-  Sw.Parent := pnlSettingsCard;
-  Sw.SetBounds(16, 122, 444, 52);
-  Sw.Color := clWhite;
-  Sw.Style := swIntent;
-  Sw.Size := ssMedium;
-  Sw.LabelPosition := slpLeftFullWidth;
-  Sw.Caption := 'Resumo Semanal por E-mail';
-  Sw.Description := 'Relatório consolidado de métricas enviado toda segunda-feira às 08h.';
-  Sw.Font.Style := [fsBold];
-  Sw.TrackColorOn := FLUI_EMERALD;
-  Sw.TrackBorderColorOn := FLUI_EMERALD;
-  Sw.FocusRingColor := FLUI_EMERALD;
-  Sw.Checked := False;
-  Sw.OnChange := HandleSwitchChange;
-  FSettingsSwitches[1] := Sw;
-  AddDivider(pnlSettingsCard, 178, 436);
-
-  // Row 3: 2FA Security (swWithIcons, Indigo)
-  Sw := TFluiSwitch.Create(Self);
-  Sw.Parent := pnlSettingsCard;
-  Sw.SetBounds(16, 182, 444, 52);
-  Sw.Color := clWhite;
-  Sw.Style := swWithIcons;
-  Sw.Size := ssMedium;
-  Sw.LabelPosition := slpLeftFullWidth;
-  Sw.Caption := 'Autenticação em Dois Fatores (2FA)';
-  Sw.Description := 'Exige código temporário ao fazer login em novos dispositivos.';
-  Sw.Font.Style := [fsBold];
-  Sw.TrackColorOn := ACCENT_INDIGO;
-  Sw.TrackBorderColorOn := ACCENT_INDIGO;
-  Sw.FocusRingColor := ACCENT_INDIGO;
-  Sw.Checked := True;
-  Sw.OnChange := HandleSwitchChange;
-  FSettingsSwitches[2] := Sw;
-  AddDivider(pnlSettingsCard, 238, 436);
-
-  // Row 4: Auto-Save Cloud (swWithText, Large, Emerald)
-  Sw := TFluiSwitch.Create(Self);
-  Sw.Parent := pnlSettingsCard;
-  Sw.SetBounds(16, 242, 444, 52);
-  Sw.Color := clWhite;
-  Sw.Style := swWithText;
-  Sw.Size := ssLarge;
-  Sw.OnText := 'ON';
-  Sw.OffText := 'OFF';
-  Sw.LabelPosition := slpLeftFullWidth;
-  Sw.Caption := 'Salvamento Automático na Nuvem';
-  Sw.Description := 'Sincroniza alterações automaticamente a cada 30 segundos.';
-  Sw.Font.Style := [fsBold];
-  Sw.TrackColorOn := FLUI_EMERALD;
-  Sw.TrackBorderColorOn := FLUI_EMERALD;
-  Sw.FocusRingColor := FLUI_EMERALD;
-  Sw.Checked := True;
-  Sw.OnChange := HandleSwitchChange;
-  FSettingsSwitches[3] := Sw;
-  AddDivider(pnlSettingsCard, 298, 436);
-
-  // Row 5: Production Mode (OnChanging guard demo)
-  Sw := TFluiSwitch.Create(Self);
-  Sw.Parent := pnlSettingsCard;
-  Sw.SetBounds(16, 302, 444, 52);
-  Sw.Color := clWhite;
-  Sw.Style := swIntent;
-  Sw.Size := ssMedium;
-  Sw.LabelPosition := slpLeftFullWidth;
-  Sw.Caption := 'Modo Produção (Evento OnChanging)';
-  Sw.Description := 'Marque "Bloquear OnChanging" abaixo para impedir a alternância.';
-  Sw.Font.Style := [fsBold];
-  Sw.TrackColorOn := ACCENT_AMBER;
-  Sw.TrackBorderColorOn := ACCENT_AMBER;
-  Sw.FocusRingColor := ACCENT_AMBER;
-  Sw.Checked := False;
-  Sw.OnChanging := HandleProdSwitchChanging;
-  Sw.OnChange := HandleSwitchChange;
-  FSettingsSwitches[4] := Sw;
-end;
-
-procedure TFormDemo.BuildStyleShowcase;
-var
-  Sw: TFluiSwitch;
-begin
-  // 1. swIntent
-  Sw := TFluiSwitch.Create(Self);
-  Sw.Parent := pnlStylesCard;
-  Sw.SetBounds(18, 46, 220, 56);
-  Sw.Color := clWhite;
-  Sw.Style := swIntent;
-  Sw.Size := ssMedium;
-  Sw.Caption := 'swIntent';
-  Sw.Description := 'Pílula sólida + sombra suave';
-  Sw.TrackColorOn := FLUI_BLUE_600;
-  Sw.Checked := True;
-  Sw.OnChange := HandleSwitchChange;
-
-  // 2. swOutline
-  Sw := TFluiSwitch.Create(Self);
-  Sw.Parent := pnlStylesCard;
-  Sw.SetBounds(254, 46, 220, 56);
-  Sw.Color := clWhite;
-  Sw.Style := swOutline;
-  Sw.Size := ssMedium;
-  Sw.Caption := 'swOutline';
-  Sw.Description := 'Trilho vazado + borda e thumb ativos';
-  Sw.TrackColorOn := ACCENT_VIOLET;
-  Sw.FocusRingColor := ACCENT_VIOLET;
-  Sw.Checked := True;
-  Sw.OnChange := HandleSwitchChange;
-
-  // 3. swWithIcons
-  Sw := TFluiSwitch.Create(Self);
-  Sw.Parent := pnlStylesCard;
-  Sw.SetBounds(18, 114, 220, 56);
-  Sw.Color := clWhite;
-  Sw.Style := swWithIcons;
-  Sw.Size := ssLarge;
-  Sw.Caption := 'swWithIcons';
-  Sw.Description := 'Checkmark e X vetoriais GDI+';
-  Sw.TrackColorOn := FLUI_EMERALD;
-  Sw.TrackBorderColorOn := FLUI_EMERALD;
-  Sw.FocusRingColor := FLUI_EMERALD;
-  Sw.Checked := True;
-  Sw.OnChange := HandleSwitchChange;
-
-  // 4. swWithText
-  Sw := TFluiSwitch.Create(Self);
-  Sw.Parent := pnlStylesCard;
-  Sw.SetBounds(254, 114, 220, 56);
-  Sw.Color := clWhite;
-  Sw.Style := swWithText;
-  Sw.Size := ssLarge;
-  Sw.OnText := 'ON';
-  Sw.OffText := 'OFF';
-  Sw.Caption := 'swWithText';
-  Sw.Description := 'Rótulos ON / OFF no trilho';
-  Sw.TrackColorOn := FLUI_ZINC_900;
-  Sw.TrackBorderColorOn := FLUI_ZINC_900;
-  Sw.FocusRingColor := FLUI_ZINC_900;
-  Sw.Checked := False;
-  Sw.OnChange := HandleSwitchChange;
-end;
-
-procedure TFormDemo.BuildSizeShowcase;
-var
-  Sw: TFluiSwitch;
-begin
-  // ssSmall (28x16)
-  Sw := TFluiSwitch.Create(Self);
-  Sw.Parent := pnlSizesCard;
-  Sw.SetBounds(18, 48, 216, 40);
-  Sw.Color := clWhite;
-  Sw.Style := swIntent;
-  Sw.Size := ssSmall;
-  Sw.Caption := 'ssSmall (28x16)';
-  Sw.TrackColorOn := FLUI_BLUE_600;
-  Sw.Checked := True;
-  Sw.OnChange := HandleSwitchChange;
-
-  // ssMedium (40x22)
-  Sw := TFluiSwitch.Create(Self);
-  Sw.Parent := pnlSizesCard;
-  Sw.SetBounds(254, 48, 220, 40);
-  Sw.Color := clWhite;
-  Sw.Style := swIntent;
-  Sw.Size := ssMedium;
-  Sw.Caption := 'ssMedium (40x22)';
-  Sw.TrackColorOn := FLUI_EMERALD;
-  Sw.TrackBorderColorOn := FLUI_EMERALD;
-  Sw.FocusRingColor := FLUI_EMERALD;
-  Sw.Checked := True;
-  Sw.OnChange := HandleSwitchChange;
-
-  // ssLarge (52x28)
-  Sw := TFluiSwitch.Create(Self);
-  Sw.Parent := pnlSizesCard;
-  Sw.SetBounds(18, 98, 216, 46);
-  Sw.Color := clWhite;
-  Sw.Style := swIntent;
-  Sw.Size := ssLarge;
-  Sw.Caption := 'ssLarge (52x28)';
-  Sw.TrackColorOn := ACCENT_ROSE;
-  Sw.TrackBorderColorOn := ACCENT_ROSE;
-  Sw.FocusRingColor := ACCENT_ROSE;
-  Sw.Checked := True;
-  Sw.OnChange := HandleSwitchChange;
-
-  // ssCustom (64x32)
-  Sw := TFluiSwitch.Create(Self);
-  Sw.Parent := pnlSizesCard;
-  Sw.SetBounds(254, 98, 220, 46);
-  Sw.Color := clWhite;
-  Sw.Style := swWithText;
-  Sw.Size := ssCustom;
-  Sw.TrackWidth := 64;
-  Sw.TrackHeight := 32;
-  Sw.OnText := 'SIM';
-  Sw.OffText := 'NÃO';
-  Sw.Caption := 'ssCustom (64x32)';
-  Sw.TrackColorOn := ACCENT_VIOLET;
-  Sw.TrackBorderColorOn := ACCENT_VIOLET;
-  Sw.FocusRingColor := ACCENT_VIOLET;
-  Sw.Checked := True;
-  Sw.OnChange := HandleSwitchChange;
-end;
-
-procedure TFormDemo.BuildStatesAndPositions;
-var
-  Sw: TFluiSwitch;
-begin
-  // Disabled Off
-  Sw := TFluiSwitch.Create(Self);
-  Sw.Parent := pnlStatesCard;
-  Sw.SetBounds(18, 46, 150, 36);
-  Sw.Color := clWhite;
-  Sw.Caption := 'Disabled (Off)';
-  Sw.Checked := False;
-  Sw.Enabled := False;
-
-  // Disabled On
-  Sw := TFluiSwitch.Create(Self);
-  Sw.Parent := pnlStatesCard;
-  Sw.SetBounds(178, 46, 150, 36);
-  Sw.Color := clWhite;
-  Sw.Caption := 'Disabled (On)';
-  Sw.Checked := True;
-  Sw.Enabled := False;
-
-  // ReadOnly On
-  Sw := TFluiSwitch.Create(Self);
-  Sw.Parent := pnlStatesCard;
-  Sw.SetBounds(336, 46, 144, 36);
-  Sw.Color := clWhite;
-  Sw.Caption := 'ReadOnly';
-  Sw.TrackColorOn := ACCENT_AMBER;
-  Sw.TrackBorderColorOn := ACCENT_AMBER;
-  Sw.Checked := True;
-  Sw.ReadOnly := True;
-
-  AddDivider(pnlStatesCard, 90, 450);
-
-  // LabelPosition: slpLeft
-  Sw := TFluiSwitch.Create(Self);
-  Sw.Parent := pnlStatesCard;
-  Sw.SetBounds(18, 108, 140, 48);
-  Sw.Color := clWhite;
-  Sw.LabelPosition := slpLeft;
-  Sw.Caption := 'slpLeft';
-  Sw.Checked := True;
-  Sw.OnChange := HandleSwitchChange;
-
-  // LabelPosition: slpTop
-  Sw := TFluiSwitch.Create(Self);
-  Sw.Parent := pnlStatesCard;
-  Sw.SetBounds(176, 102, 130, 66);
-  Sw.Color := clWhite;
-  Sw.LabelPosition := slpTop;
-  Sw.LabelSpacing := 6;
-  Sw.Caption := 'slpTop';
-  Sw.TrackColorOn := FLUI_EMERALD;
-  Sw.TrackBorderColorOn := FLUI_EMERALD;
-  Sw.Checked := True;
-  Sw.OnChange := HandleSwitchChange;
-
-  // LabelPosition: slpBottom
-  Sw := TFluiSwitch.Create(Self);
-  Sw.Parent := pnlStatesCard;
-  Sw.SetBounds(326, 102, 140, 66);
-  Sw.Color := clWhite;
-  Sw.LabelPosition := slpBottom;
-  Sw.LabelSpacing := 6;
-  Sw.Caption := 'slpBottom';
-  Sw.TrackColorOn := ACCENT_VIOLET;
-  Sw.TrackBorderColorOn := ACCENT_VIOLET;
-  Sw.Checked := False;
-  Sw.OnChange := HandleSwitchChange;
-end;
-
-procedure TFormDemo.BuildPlaygroundSwitch;
+procedure TFormDemo.BuildHeroPreview;
 begin
   FPreviewSwitch := TFluiSwitch.Create(Self);
-  FPreviewSwitch.Parent := pnlPlaygroundCard;
-  FPreviewSwitch.SetBounds(18, 142, 442, 70);
+  FPreviewSwitch.Parent := pnlHeroCard;
+  FPreviewSwitch.SetBounds(18, 60, 464, 92);
   FPreviewSwitch.Color := FLUI_ZINC_50;
-  FPreviewSwitch.Caption := 'Preview Interativo TFluiSwitch';
-  FPreviewSwitch.Description := 'Altere as opções acima em tempo real.';
+  FPreviewSwitch.Font.Name := 'Google Sans';
+  FPreviewSwitch.Font.Size := 10;
   FPreviewSwitch.Font.Style := [fsBold];
+  FPreviewSwitch.DescriptionFont.Name := 'Google Sans';
+  FPreviewSwitch.DescriptionFont.Size := 8;
+  FPreviewSwitch.Style := swIntent;
+  FPreviewSwitch.Size := ssMedium;
+  FPreviewSwitch.LabelPosition := slpLeftFullWidth;
+  FPreviewSwitch.LabelSpacing := 10;
+  FPreviewSwitch.Caption := 'Modo Escuro Inteligente';
+  FPreviewSwitch.Description := 'Ajusta automaticamente o contraste da interface conforme o horário.';
+  FPreviewSwitch.TrackColorOn := FLUI_BLUE_600;
+  FPreviewSwitch.TrackColorOff := FLUI_ZINC_200;
+  FPreviewSwitch.TrackBorderColorOn := FLUI_BLUE_600;
+  FPreviewSwitch.FocusRingColor := FLUI_BLUE_600;
   FPreviewSwitch.Checked := True;
+  FPreviewSwitch.OnChanging := HandlePreviewChanging;
   FPreviewSwitch.OnChange := HandleSwitchChange;
 end;
 
-procedure TFormDemo.PlaygroundControlChange(Sender: TObject);
+procedure TFormDemo.BuildSettingsShowcase;
 var
-  Accent: TColor;
+  LSw: TFluiSwitch;
+begin
+  // Linha 1: Notificações Push (swIntent, Blue-600)
+  LSw := TFluiSwitch.Create(Self);
+  LSw.Parent := pnlSettingsCard;
+  LSw.SetBounds(18, 44, 464, 54);
+  LSw.Color := clWhite;
+  LSw.Font.Name := 'Google Sans';
+  LSw.Font.Style := [fsBold];
+  LSw.DescriptionFont.Name := 'Google Sans';
+  LSw.Style := swIntent;
+  LSw.Size := ssMedium;
+  LSw.LabelPosition := slpLeftFullWidth;
+  LSw.Caption := 'Notificações Push';
+  LSw.Description := 'Receba alertas instantâneos de mensagens e aprovações em tempo real.';
+  LSw.TrackColorOn := FLUI_BLUE_600;
+  LSw.TrackBorderColorOn := FLUI_BLUE_600;
+  LSw.FocusRingColor := FLUI_BLUE_600;
+  LSw.Checked := True;
+  LSw.OnChange := HandleSwitchChange;
+  FSettingsSwitches[0] := LSw;
+  AddDivider(pnlSettingsCard, 102, 460);
+
+  // Linha 2: Autenticação em Dois Fatores (swWithIcons, Indigo)
+  LSw := TFluiSwitch.Create(Self);
+  LSw.Parent := pnlSettingsCard;
+  LSw.SetBounds(18, 108, 464, 54);
+  LSw.Color := clWhite;
+  LSw.Font.Name := 'Google Sans';
+  LSw.Font.Style := [fsBold];
+  LSw.DescriptionFont.Name := 'Google Sans';
+  LSw.Style := swWithIcons;
+  LSw.Size := ssMedium;
+  LSw.LabelPosition := slpLeftFullWidth;
+  LSw.Caption := 'Autenticação em Dois Fatores (2FA)';
+  LSw.Description := 'Exige código temporário de verificação ao acessar em novos dispositivos.';
+  LSw.TrackColorOn := ACCENT_INDIGO;
+  LSw.TrackBorderColorOn := ACCENT_INDIGO;
+  LSw.FocusRingColor := ACCENT_INDIGO;
+  LSw.Checked := True;
+  LSw.OnChange := HandleSwitchChange;
+  FSettingsSwitches[1] := LSw;
+  AddDivider(pnlSettingsCard, 166, 460);
+
+  // Linha 3: Salvamento Automático (swWithText, Large, Emerald)
+  LSw := TFluiSwitch.Create(Self);
+  LSw.Parent := pnlSettingsCard;
+  LSw.SetBounds(18, 172, 464, 54);
+  LSw.Color := clWhite;
+  LSw.Font.Name := 'Google Sans';
+  LSw.Font.Style := [fsBold];
+  LSw.DescriptionFont.Name := 'Google Sans';
+  LSw.Style := swWithText;
+  LSw.Size := ssLarge;
+  LSw.OnText := 'SIM';
+  LSw.OffText := 'NÃO';
+  LSw.LabelPosition := slpLeftFullWidth;
+  LSw.Caption := 'Salvamento Automático na Nuvem';
+  LSw.Description := 'Sincroniza suas alterações automaticamente a cada 30 segundos.';
+  LSw.TrackColorOn := FLUI_EMERALD;
+  LSw.TrackBorderColorOn := FLUI_EMERALD;
+  LSw.FocusRingColor := FLUI_EMERALD;
+  LSw.Checked := False;
+  LSw.OnChange := HandleSwitchChange;
+  FSettingsSwitches[2] := LSw;
+end;
+
+procedure TFormDemo.BuildGalleryShowcase;
+var
+  LSw: TFluiSwitch;
+begin
+  // Estilos: swIntent, swOutline, swWithIcons, swWithText
+  LSw := TFluiSwitch.Create(Self);
+  LSw.Parent := pnlGalleryCard;
+  LSw.SetBounds(18, 44, 224, 34);
+  LSw.Color := clWhite;
+  LSw.Font.Name := 'Google Sans';
+  LSw.Style := swIntent;
+  LSw.Size := ssMedium;
+  LSw.Caption := 'swIntent (Padrão)';
+  LSw.TrackColorOn := FLUI_BLUE_600;
+  LSw.Checked := True;
+  LSw.OnChange := HandleSwitchChange;
+
+  LSw := TFluiSwitch.Create(Self);
+  LSw.Parent := pnlGalleryCard;
+  LSw.SetBounds(256, 44, 224, 34);
+  LSw.Color := clWhite;
+  LSw.Font.Name := 'Google Sans';
+  LSw.Style := swOutline;
+  LSw.Size := ssMedium;
+  LSw.Caption := 'swOutline (Contorno)';
+  LSw.TrackColorOn := ACCENT_VIOLET;
+  LSw.FocusRingColor := ACCENT_VIOLET;
+  LSw.Checked := True;
+  LSw.OnChange := HandleSwitchChange;
+
+  LSw := TFluiSwitch.Create(Self);
+  LSw.Parent := pnlGalleryCard;
+  LSw.SetBounds(18, 84, 224, 38);
+  LSw.Color := clWhite;
+  LSw.Font.Name := 'Google Sans';
+  LSw.Style := swWithIcons;
+  LSw.Size := ssLarge;
+  LSw.Caption := 'swWithIcons (Ícones)';
+  LSw.TrackColorOn := FLUI_EMERALD;
+  LSw.TrackBorderColorOn := FLUI_EMERALD;
+  LSw.FocusRingColor := FLUI_EMERALD;
+  LSw.Checked := True;
+  LSw.OnChange := HandleSwitchChange;
+
+  LSw := TFluiSwitch.Create(Self);
+  LSw.Parent := pnlGalleryCard;
+  LSw.SetBounds(256, 84, 224, 38);
+  LSw.Color := clWhite;
+  LSw.Font.Name := 'Google Sans';
+  LSw.Style := swWithText;
+  LSw.Size := ssLarge;
+  LSw.OnText := 'ON';
+  LSw.OffText := 'OFF';
+  LSw.Caption := 'swWithText (ON / OFF)';
+  LSw.TrackColorOn := FLUI_ZINC_900;
+  LSw.TrackBorderColorOn := FLUI_ZINC_900;
+  LSw.FocusRingColor := FLUI_ZINC_900;
+  LSw.Checked := False;
+  LSw.OnChange := HandleSwitchChange;
+
+  AddDivider(pnlGalleryCard, 128, 460);
+
+  // Tamanhos: ssSmall, ssMedium, ssLarge
+  LSw := TFluiSwitch.Create(Self);
+  LSw.Parent := pnlGalleryCard;
+  LSw.SetBounds(18, 138, 150, 34);
+  LSw.Color := clWhite;
+  LSw.Font.Name := 'Google Sans';
+  LSw.Size := ssSmall;
+  LSw.Caption := 'Pequeno (28x16)';
+  LSw.TrackColorOn := FLUI_BLUE_600;
+  LSw.Checked := True;
+  LSw.OnChange := HandleSwitchChange;
+
+  LSw := TFluiSwitch.Create(Self);
+  LSw.Parent := pnlGalleryCard;
+  LSw.SetBounds(176, 138, 150, 34);
+  LSw.Color := clWhite;
+  LSw.Font.Name := 'Google Sans';
+  LSw.Size := ssMedium;
+  LSw.Caption := 'Médio (40x22)';
+  LSw.TrackColorOn := FLUI_EMERALD;
+  LSw.TrackBorderColorOn := FLUI_EMERALD;
+  LSw.Checked := True;
+  LSw.OnChange := HandleSwitchChange;
+
+  LSw := TFluiSwitch.Create(Self);
+  LSw.Parent := pnlGalleryCard;
+  LSw.SetBounds(332, 136, 154, 38);
+  LSw.Color := clWhite;
+  LSw.Font.Name := 'Google Sans';
+  LSw.Size := ssLarge;
+  LSw.Caption := 'Grande (52x28)';
+  LSw.TrackColorOn := ACCENT_ROSE;
+  LSw.TrackBorderColorOn := ACCENT_ROSE;
+  LSw.Checked := True;
+  LSw.OnChange := HandleSwitchChange;
+
+  // Estados: Desabilitado (Off), Desabilitado (On), Somente Leitura
+  LSw := TFluiSwitch.Create(Self);
+  LSw.Parent := pnlGalleryCard;
+  LSw.SetBounds(18, 182, 154, 34);
+  LSw.Color := clWhite;
+  LSw.Font.Name := 'Google Sans';
+  LSw.Size := ssSmall;
+  LSw.Caption := 'Desabilitado (Off)';
+  LSw.Checked := False;
+  LSw.Enabled := False;
+
+  LSw := TFluiSwitch.Create(Self);
+  LSw.Parent := pnlGalleryCard;
+  LSw.SetBounds(176, 182, 154, 34);
+  LSw.Color := clWhite;
+  LSw.Font.Name := 'Google Sans';
+  LSw.Size := ssSmall;
+  LSw.Caption := 'Desabilitado (On)';
+  LSw.Checked := True;
+  LSw.Enabled := False;
+
+  LSw := TFluiSwitch.Create(Self);
+  LSw.Parent := pnlGalleryCard;
+  LSw.SetBounds(332, 182, 154, 34);
+  LSw.Color := clWhite;
+  LSw.Font.Name := 'Google Sans';
+  LSw.Size := ssSmall;
+  LSw.Caption := 'Somente Leitura';
+  LSw.TrackColorOn := ACCENT_AMBER;
+  LSw.TrackBorderColorOn := ACCENT_AMBER;
+  LSw.Checked := True;
+  LSw.ReadOnly := True;
+end;
+
+procedure TFormDemo.SyncControlsFromPreview;
 begin
   if FPreviewSwitch = nil then
     Exit;
 
-  case cboStyle.ItemIndex of
-    0: FPreviewSwitch.Style := swIntent;
-    1: FPreviewSwitch.Style := swOutline;
-    2: FPreviewSwitch.Style := swWithIcons;
-    3: FPreviewSwitch.Style := swWithText;
-  end;
+  cbbStyle.ItemIndex := Ord(FPreviewSwitch.Style);
+  cbbSize.ItemIndex := Ord(FPreviewSwitch.Size);
+  tbarTrackW.Position := FPreviewSwitch.TrackWidth;
+  tbarTrackH.Position := FPreviewSwitch.TrackHeight;
+  lbTrackW.Caption := Format('Largura: %d px', [FPreviewSwitch.TrackWidth]);
+  lbTrackH.Caption := Format('Altura: %d px', [FPreviewSwitch.TrackHeight]);
 
-  case cboSize.ItemIndex of
-    0: FPreviewSwitch.Size := ssSmall;
-    1: FPreviewSwitch.Size := ssMedium;
-    2: FPreviewSwitch.Size := ssLarge;
-    3:
-      begin
-        FPreviewSwitch.TrackWidth := 58;
-        FPreviewSwitch.TrackHeight := 28;
-        FPreviewSwitch.Size := ssCustom;
-      end;
-  end;
+  chkChecked.Checked := FPreviewSwitch.Checked;
+  chkAnimate.Checked := FPreviewSwitch.Animate;
+  chkShadow.Checked := FPreviewSwitch.ShowThumbShadow;
+  chkReadOnly.Checked := FPreviewSwitch.ReadOnly;
+  chkEnabled.Checked := FPreviewSwitch.Enabled;
 
-  case cboLabelPos.ItemIndex of
-    0: FPreviewSwitch.LabelPosition := slpRight;
-    1: FPreviewSwitch.LabelPosition := slpLeft;
-    2: FPreviewSwitch.LabelPosition := slpLeftFullWidth;
-    3: FPreviewSwitch.LabelPosition := slpTop;
-    4: FPreviewSwitch.LabelPosition := slpBottom;
-  end;
+  cbTrackOn.Selected := FPreviewSwitch.TrackColorOn;
+  cbTrackOff.Selected := FPreviewSwitch.TrackColorOff;
+  cbThumbColor.Selected := FPreviewSwitch.ThumbColorOn;
+  cbFocusColor.Selected := FPreviewSwitch.FocusRingColor;
 
-  case cboAccent.ItemIndex of
-    0: Accent := FLUI_BLUE_600;
-    1: Accent := FLUI_EMERALD;
-    2: Accent := FLUI_ZINC_900;
-    3: Accent := ACCENT_VIOLET;
-    4: Accent := ACCENT_AMBER;
-    5: Accent := ACCENT_ROSE;
-  else
-    Accent := FLUI_BLUE_600;
-  end;
+  edtCaption.Text := FPreviewSwitch.Caption;
+  edtDescription.Text := FPreviewSwitch.Description;
+  cbbLabelPos.ItemIndex := Ord(FPreviewSwitch.LabelPosition);
+  tbarLabelSpacing.Position := FPreviewSwitch.LabelSpacing;
+  lbLabelSpacing.Caption := Format('Espaçamento: %d px', [FPreviewSwitch.LabelSpacing]);
 
-  FPreviewSwitch.TrackColorOn := Accent;
-  FPreviewSwitch.TrackBorderColorOn := Accent;
-  FPreviewSwitch.FocusRingColor := Accent;
-  FPreviewSwitch.Animate := chkAnimate.Checked;
-  FPreviewSwitch.ShowThumbShadow := chkShadow.Checked;
-  FPreviewSwitch.ReadOnly := chkReadOnly.Checked;
-  FPreviewSwitch.Enabled := chkEnabled.Checked;
+  edtOnText.Text := FPreviewSwitch.OnText;
+  edtOffText.Text := FPreviewSwitch.OffText;
+  tbarDuration.Position := FPreviewSwitch.AnimationDuration;
+  lbDuration.Caption := Format('Duração da Animação: %d ms', [FPreviewSwitch.AnimationDuration]);
 end;
 
-procedure TFormDemo.btnFocusDemoClick(Sender: TObject);
+procedure TFormDemo.LiveConfigChange(Sender: TObject);
+begin
+  if FUpdatingUI or (FPreviewSwitch = nil) then
+    Exit;
+
+  FUpdatingUI := True;
+  try
+    if cbbStyle.ItemIndex >= 0 then
+      FPreviewSwitch.Style := TFluiSwitchStyle(cbbStyle.ItemIndex);
+
+    FPreviewSwitch.Checked := chkChecked.Checked;
+    FPreviewSwitch.Animate := chkAnimate.Checked;
+    FPreviewSwitch.ShowThumbShadow := chkShadow.Checked;
+    FPreviewSwitch.ReadOnly := chkReadOnly.Checked;
+    FPreviewSwitch.Enabled := chkEnabled.Checked;
+
+    FPreviewSwitch.Caption := edtCaption.Text;
+    FPreviewSwitch.Description := edtDescription.Text;
+    if cbbLabelPos.ItemIndex >= 0 then
+      FPreviewSwitch.LabelPosition := TFluiSwitchLabelPosition(cbbLabelPos.ItemIndex);
+
+    FPreviewSwitch.LabelSpacing := tbarLabelSpacing.Position;
+    lbLabelSpacing.Caption := Format('Espaçamento: %d px', [tbarLabelSpacing.Position]);
+
+    FPreviewSwitch.OnText := edtOnText.Text;
+    FPreviewSwitch.OffText := edtOffText.Text;
+    FPreviewSwitch.AnimationDuration := tbarDuration.Position;
+    lbDuration.Caption := Format('Duração da Animação: %d ms', [tbarDuration.Position]);
+  finally
+    FUpdatingUI := False;
+  end;
+end;
+
+procedure TFormDemo.cbbSizeChange(Sender: TObject);
+begin
+  if FUpdatingUI or (FPreviewSwitch = nil) then
+    Exit;
+
+  FUpdatingUI := True;
+  try
+    if cbbSize.ItemIndex >= 0 then
+    begin
+      FPreviewSwitch.Size := TFluiSwitchSize(cbbSize.ItemIndex);
+      tbarTrackW.Position := FPreviewSwitch.TrackWidth;
+      tbarTrackH.Position := FPreviewSwitch.TrackHeight;
+      lbTrackW.Caption := Format('Largura: %d px', [FPreviewSwitch.TrackWidth]);
+      lbTrackH.Caption := Format('Altura: %d px', [FPreviewSwitch.TrackHeight]);
+    end;
+  finally
+    FUpdatingUI := False;
+  end;
+end;
+
+procedure TFormDemo.TrackDimChange(Sender: TObject);
+begin
+  if FUpdatingUI or (FPreviewSwitch = nil) then
+    Exit;
+
+  FUpdatingUI := True;
+  try
+    FPreviewSwitch.TrackWidth := tbarTrackW.Position;
+    FPreviewSwitch.TrackHeight := tbarTrackH.Position;
+    cbbSize.ItemIndex := Ord(ssCustom);
+    lbTrackW.Caption := Format('Largura: %d px', [tbarTrackW.Position]);
+    lbTrackH.Caption := Format('Altura: %d px', [tbarTrackH.Position]);
+  finally
+    FUpdatingUI := False;
+  end;
+end;
+
+procedure TFormDemo.ColorConfigChange(Sender: TObject);
+begin
+  if FUpdatingUI or (FPreviewSwitch = nil) then
+    Exit;
+
+  FPreviewSwitch.TrackColorOn := cbTrackOn.Selected;
+  FPreviewSwitch.TrackBorderColorOn := cbTrackOn.Selected;
+  FPreviewSwitch.TrackColorOff := cbTrackOff.Selected;
+  FPreviewSwitch.ThumbColorOn := cbThumbColor.Selected;
+  FPreviewSwitch.ThumbColorOff := cbThumbColor.Selected;
+  FPreviewSwitch.FocusRingColor := cbFocusColor.Selected;
+end;
+
+procedure TFormDemo.btnFocusPreviewClick(Sender: TObject);
 begin
   if Assigned(FPreviewSwitch) and FPreviewSwitch.CanFocus then
   begin
     FPreviewSwitch.SetFocus;
-    lblEventLog.Caption := 'Foco ativo no Preview — pressione Space ou Enter!';
+    lbEventStatus.Caption := 'Foco ativo no Preview — pressione Space ou Enter para alternar!';
   end;
 end;
 
@@ -497,29 +593,40 @@ begin
     FPreviewSwitch.Toggle;
 end;
 
-procedure TFormDemo.HandleSwitchChange(Sender: TObject);
-var
-  Sw: TFluiSwitch;
-  StateStr: string;
+procedure TFormDemo.HandlePreviewChanging(Sender: TObject; NewChecked: Boolean;
+  var AllowChange: Boolean);
 begin
-  if Sender is TFluiSwitch then
+  if chkBlockChanging.Checked then
   begin
-    Sw := TFluiSwitch(Sender);
-    if Sw.Checked then
-      StateStr := 'ON'
-    else
-      StateStr := 'OFF';
-    lblEventLog.Caption := Format('OnChange: "%s" -> %s', [Sw.Caption, StateStr]);
+    AllowChange := False;
+    lbEventStatus.Caption := 'OnChanging bloqueado (AllowChange := False)!';
   end;
 end;
 
-procedure TFormDemo.HandleProdSwitchChanging(Sender: TObject;
-  NewChecked: Boolean; var AllowChange: Boolean);
+procedure TFormDemo.HandleSwitchChange(Sender: TObject);
+var
+  LSw: TFluiSwitch;
+  LState: string;
 begin
-  if chkBlockProd.Checked then
+  if Sender is TFluiSwitch then
   begin
-    AllowChange := False;
-    lblEventLog.Caption := 'OnChanging BLOQUEADO (AllowChange := False)!';
+    LSw := TFluiSwitch(Sender);
+    if LSw.Checked then
+      LState := 'Ligado'
+    else
+      LState := 'Desligado';
+
+    lbEventStatus.Caption := Format('OnChange: "%s" -> %s', [LSw.Caption, LState]);
+
+    if (LSw = FPreviewSwitch) and (not FUpdatingUI) then
+    begin
+      FUpdatingUI := True;
+      try
+        chkChecked.Checked := LSw.Checked;
+      finally
+        FUpdatingUI := False;
+      end;
+    end;
   end;
 end;
 
